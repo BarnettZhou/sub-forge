@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 翻译工作流</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            font-size: 14px;
+            color: #999;
+        }
+        
+        .settings {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .setting-item label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .setting-item select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .setting-item select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f2ff;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .progress-area {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .progress-area.show {
+            display: block;
+        }
+        
+        .progress-step {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            border-left: 4px solid #ddd;
+        }
+        
+        .progress-step.active {
+            border-left-color: #667eea;
+            background: #f0f2ff;
+        }
+        
+        .progress-step.completed {
+            border-left-color: #28a745;
+            background: #e8f5e9;
+        }
+        
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 14px;
+        }
+        
+        .progress-step.active .step-icon {
+            background: #667eea;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .progress-step.completed .step-icon {
+            background: #28a745;
+            color: white;
+        }
+        
+        .progress-step.pending .step-icon {
+            background: #ddd;
+            color: #999;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .step-message {
+            font-size: 14px;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        .progress-bar {
+            margin-top: 20px;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+        
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+        }
+        
+        .result-area {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .result-area.show {
+            display: block;
+        }
+        
+        .result-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #28a745;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .download-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .download-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .download-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .download-btn.secondary {
+            background: #f0f2ff;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .error-area {
+            margin-top: 30px;
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 10px;
+            border-left: 4px solid #f44336;
+            display: none;
+        }
+        
+        .error-area.show {
+            display: block;
+        }
+        
+        .error-title {
+            color: #f44336;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .start-btn {
+            margin-top: 20px;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .start-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 AI 翻译工作流</h1>
+        <p class="subtitle">上传视频或音频，自动生成双语字幕</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">点击或拖拽上传文件</div>
+            <div class="upload-hint">支持 MP4, MOV, WAV, MP3 等格式</div>
+            <input type="file" id="fileInput" accept="video/*,audio/*">
+        </div>
+        
+        <div class="file-info" id="fileInfo">
+            <strong>已选择:</strong> <span id="fileName"></span>
+            <span id="fileType"></span>
+        </div>
+        
+        <div class="settings">
+            <div class="setting-item">
+                <label>目标语言</label>
+                <select id="targetLang">
+                    <option value="zh">中文 (zh)</option>
+                    <option value="en">英文 (en)</option>
+                    <option value="ja">日文 (ja)</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label>源语言提示 (可选)</label>
+                <select id="sourceHint">
+                    <option value="">自动检测</option>
+                    <option value="ja">日语</option>
+                    <option value="en">英语</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="start-btn" id="startBtn" disabled>开始处理</button>
+        
+        <div class="progress-area" id="progressArea">
+            <div class="progress-step pending" id="step-extract">
+                <div class="step-icon">1</div>
+                <div class="step-content">
+                    <div class="step-title">提取音频</div>
+                    <div class="step-message">等待开始...</div>
+                </div>
+            </div>
+            <div class="progress-step pending" id="step-transcribe">
+                <div class="step-icon">2</div>
+                <div class="step-content">
+                    <div class="step-title">语音识别</div>
+                    <div class="step-message">等待开始...</div>
+                </div>
+            </div>
+            <div class="progress-step pending" id="step-translate">
+                <div class="step-icon">3</div>
+                <div class="step-content">
+                    <div class="step-title">AI 翻译</div>
+                    <div class="step-message">等待开始...</div>
+                </div>
+            </div>
+            <div class="progress-step pending" id="step-srt">
+                <div class="step-icon">4</div>
+                <div class="step-content">
+                    <div class="step-title">生成字幕</div>
+                    <div class="step-message">等待开始...</div>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressText">准备就绪</div>
+        </div>
+        
+        <div class="result-area" id="resultArea">
+            <div class="result-title">✅ 处理完成!</div>
+            <div class="download-buttons" id="downloadButtons">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+        
+        <div class="error-area" id="errorArea">
+            <div class="error-title">❌ 处理失败</div>
+            <div id="errorMessage"></div>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileType = document.getElementById('fileType');
+        const startBtn = document.getElementById('startBtn');
+        const progressArea = document.getElementById('progressArea');
+        const resultArea = document.getElementById('resultArea');
+        const errorArea = document.getElementById('errorArea');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        
+        let selectedFile = null;
+        let currentTaskId = null;
+        
+        // 文件上传处理
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            
+            const isVideo = file.type.startsWith('video/');
+            const isAudio = file.type.startsWith('audio/');
+            
+            if (isVideo) {
+                fileType.textContent = ' (视频)';
+            } else if (isAudio) {
+                fileType.textContent = ' (音频)';
+            } else {
+                fileType.textContent = ' (未知)';
+            }
+            
+            fileInfo.classList.add('show');
+            startBtn.disabled = false;
+        }
+        
+        // 开始处理
+        startBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            startBtn.disabled = true;
+            progressArea.classList.add('show');
+            resultArea.classList.remove('show');
+            errorArea.classList.remove('show');
+            
+            // 重置进度
+            resetProgress();
+            
+            // 上传文件
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('target_lang', document.getElementById('targetLang').value);
+            formData.append('source_hint', document.getElementById('sourceHint').value);
+            
+            try {
+                progressText.textContent = '正在上传文件...';
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+                
+                currentTaskId = data.task_id;
+                
+                // 连接 WebSocket 接收进度
+                connectWebSocket(currentTaskId);
+                
+            } catch (error) {
+                showError('上传失败: ' + error.message);
+            }
+        });
+        
+        function resetProgress() {
+            const steps = ['extract', 'transcribe', 'translate', 'srt'];
+            steps.forEach(step => {
+                const el = document.getElementById(`step-${step}`);
+                el.className = 'progress-step pending';
+                el.querySelector('.step-message').textContent = '等待开始...';
+            });
+            progressBar.style.width = '0%';
+        }
+        
+        function connectWebSocket(taskId) {
+            const ws = new WebSocket(`ws://${window.location.host}/ws/${taskId}`);
+            
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleWebSocketMessage(data);
+            };
+            
+            ws.onerror = (error) => {
+                showError('WebSocket 连接错误');
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket closed');
+            };
+        }
+        
+        function handleWebSocketMessage(data) {
+            if (data.error) {
+                showError(data.message || data.error);
+                return;
+            }
+            
+            if (data.type === 'status') {
+                progressText.textContent = data.status === 'processing' ? '正在处理...' : '准备就绪';
+            }
+            
+            if (data.type === 'progress') {
+                updateProgress(data);
+            }
+            
+            if (data.type === 'completed') {
+                showResult(data);
+            }
+        }
+        
+        function updateProgress(data) {
+            const stepMap = {
+                'extract_audio': 'extract',
+                'transcribe': 'transcribe',
+                'translate': 'translate',
+                'generate_srt': 'srt'
+            };
+            
+            const stepId = stepMap[data.step];
+            if (!stepId) return;
+            
+            const stepEl = document.getElementById(`step-${stepId}`);
+            const messageEl = stepEl.querySelector('.step-message');
+            
+            if (data.status === 'started') {
+                stepEl.className = 'progress-step active';
+                messageEl.textContent = data.message;
+                
+                // 标记前面步骤为完成
+                const steps = ['extract', 'transcribe', 'translate', 'srt'];
+                const currentIndex = steps.indexOf(stepId);
+                for (let i = 0; i < currentIndex; i++) {
+                    document.getElementById(`step-${steps[i]}`).className = 'progress-step completed';
+                    document.getElementById(`step-${steps[i]}`).querySelector('.step-message').textContent = '已完成';
+                }
+            } else if (data.status === 'completed') {
+                stepEl.className = 'progress-step completed';
+                messageEl.textContent = '已完成';
+            } else if (data.status === 'progress' && data.step === 'translate') {
+                stepEl.className = 'progress-step active';
+                const percent = Math.round((data.current_segment / data.total_segments) * 100);
+                messageEl.textContent = `${data.current_segment}/${data.total_segments} (${percent}%)`;
+                progressBar.style.width = `${percent * 0.75 + 25}%`; // 翻译占 25-100%
+                progressText.textContent = data.message;
+            }
+            
+            // 更新整体进度
+            if (data.step === 'extract_audio' && data.status === 'completed') {
+                progressBar.style.width = '25%';
+            } else if (data.step === 'transcribe' && data.status === 'completed') {
+                progressBar.style.width = '25%';
+            } else if (data.step === 'generate_srt' && data.status === 'completed') {
+                progressBar.style.width = '100%';
+            }
+        }
+        
+        function showResult(data) {
+            progressArea.classList.remove('show');
+            resultArea.classList.add('show');
+            startBtn.disabled = false;
+            
+            const buttonsDiv = document.getElementById('downloadButtons');
+            buttonsDiv.innerHTML = '';
+            
+            const taskId = data.task_id;
+            const files = data.output_files || {};
+            
+            // 双语字幕（主要下载）
+            if (files.srt_bilingual) {
+                const btn = document.createElement('a');
+                btn.className = 'download-btn primary';
+                btn.href = `/api/download/${taskId}/bilingual`;
+                btn.download = '';
+                btn.innerHTML = '📥 下载双语字幕';
+                buttonsDiv.appendChild(btn);
+            }
+            
+            // 中文字幕
+            if (files.srt_translated) {
+                const btn = document.createElement('a');
+                btn.className = 'download-btn secondary';
+                btn.href = `/api/download/${taskId}/translated`;
+                btn.download = '';
+                btn.innerHTML = '📥 下载中文字幕';
+                buttonsDiv.appendChild(btn);
+            }
+            
+            // 原文字幕
+            if (files.srt_original) {
+                const btn = document.createElement('a');
+                btn.className = 'download-btn secondary';
+                btn.href = `/api/download/${taskId}/original`;
+                btn.download = '';
+                btn.innerHTML = '📥 下载原文字幕';
+                buttonsDiv.appendChild(btn);
+            }
+        }
+        
+        function showError(message) {
+            progressArea.classList.remove('show');
+            errorArea.classList.add('show');
+            document.getElementById('errorMessage').textContent = message;
+            startBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>

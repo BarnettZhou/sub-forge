@@ -1,0 +1,41 @@
+# User specified directories (excluding api/)
+models/
+tests/
+output/
+demo/
+
+# Byte-compiled Python files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+env/
+venv/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# macOS
+.DS_Store
+
+# Environment files (sensitive data)
+.env
+
+# Model files (large)
+*.npz
+*.safetensors
+
+# Temporary/output directories
+*.log
+logs/
+tmp/
+temp/
+
+# Media files (large, not typically versioned)
+*.mp4
+*.mp3
+*.wav
